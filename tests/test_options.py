@@ -1298,6 +1298,55 @@ def test_missing_envvar_sequence(runner, envvar, expected):
     assert f"Error: Missing option {expected}." in result.output
 
 
+def test_missing_envvar_auto_prefix(runner):
+    """The error hint includes the env var derived from ``auto_envvar_prefix``."""
+    option = click.Option(["--units"], show_envvar=True, required=True)
+    result = runner.invoke(
+        click.Command("cli", params=[option]), [], auto_envvar_prefix="WEATHER"
+    )
+    assert result.exit_code == 2
+    assert (
+        "Error: Missing option '--units' (env var: 'WEATHER_UNITS')." in result.output
+    )
+
+
+def test_bad_envvar_auto_prefix(runner):
+    """An invalid value hint includes the env var derived from the prefix."""
+    option = click.Option(["--units"], type=int, show_envvar=True)
+    result = runner.invoke(
+        click.Command("cli", params=[option]),
+        ["--units", "x"],
+        auto_envvar_prefix="WEATHER",
+    )
+    assert result.exit_code == 2
+    assert (
+        "Error: Invalid value for '--units' (env var: 'WEATHER_UNITS'):"
+        " 'x' is not a valid integer." in result.output
+    )
+
+
+def test_missing_envvar_auto_prefix_disabled(runner):
+    """The derived env var is omitted when ``allow_from_autoenv`` is false."""
+    option = click.Option(
+        ["--units"], show_envvar=True, required=True, allow_from_autoenv=False
+    )
+    result = runner.invoke(
+        click.Command("cli", params=[option]), [], auto_envvar_prefix="WEATHER"
+    )
+    assert result.exit_code == 2
+    assert "Error: Missing option '--units'." in result.output
+
+
+def test_missing_envvar_explicit_overrides_auto_prefix(runner):
+    """An explicit ``envvar`` takes precedence over the derived name in error hints."""
+    option = click.Option(["--units"], envvar="UNITS", show_envvar=True, required=True)
+    result = runner.invoke(
+        click.Command("cli", params=[option]), [], auto_envvar_prefix="WEATHER"
+    )
+    assert result.exit_code == 2
+    assert "Error: Missing option '--units' (env var: 'UNITS')." in result.output
+
+
 def test_case_insensitive_choice(runner):
     @click.command()
     @click.option("--foo", type=click.Choice(["Orange", "Apple"], case_sensitive=False))
