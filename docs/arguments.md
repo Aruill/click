@@ -95,6 +95,23 @@ And from the command line:
    more about how to handle files in parameters.
 ```
 
+```{admonition} Optional Arguments Before Variadic Arguments
+:class: warning
+
+   Positional arguments are matched from left to right. An optional argument
+   (for example, an argument with a `default` or `required=False`) before a
+   required variadic argument is ambiguous: with `[UNIT] CITIES...`, a single
+   value could belong either to `UNIT` or to `CITIES`. Click rejects this
+   arrangement with a `TypeError` and asks you to use an
+   {ref}`option <options>` instead.
+
+   An optional argument before an optional variadic argument is allowed, but
+   should be used sparingly. With `[UNIT] [CITIES]...`, the first value is
+   always assigned to `UNIT` (or its default is used when no value is passed),
+   and only the remaining values go to `CITIES`. In particular, there is no
+   way to pass `CITIES` positionally without also passing `UNIT`.
+```
+
 ## Argument Escape Sequences
 
 If you want to process arguments that look like options, like a file
